@@ -9,7 +9,7 @@ contract FoundMe {
     // 记录账户和余额
     mapping(address=>uint) public balances;
     // 合约发起人
-    address public owner;
+    address public owner; 
     // 代币合约地址
     address public erc20addr;
     // 是否已经提款
@@ -22,9 +22,10 @@ contract FoundMe {
     uint startTime;
     uint lockTime;
     // 构造函数，初始化喂价合约
-    constructor(uint _lockTime) {
+    constructor(uint _lockTime, address feedAddr) {
         dataFeed = AggregatorV3Interface(
-            0x694AA1769357215DE4FAC081bf1f309aDC325306
+            // 0x694AA1769357215DE4FAC081bf1f309aDC325306
+            feedAddr
         );
         owner = msg.sender;
         startTime = block.timestamp;
@@ -49,9 +50,11 @@ contract FoundMe {
         // bool succ = payable(msg.sender).send(address(this).balance);
         // if (!succ) revert(unicode"交易失败");
         // 3.使用call
-        (bool succ, ) = payable(msg.sender).call{value: address(this).balance}("");
+        uint balance = address(this).balance;
+        (bool succ, ) = payable(msg.sender).call{value: balance}("");
         if (!succ) revert(unicode"交易失败");
         hasFound = true;
+        emit getFoundSuccessEvent(balance);
     }
     // 退款
     function reFound() public {
@@ -91,4 +94,6 @@ contract FoundMe {
         require(msg.sender == owner, unicode"合约发起人才可以提款");
         _;
     }
+
+    event getFoundSuccessEvent(uint);
 }
